@@ -1,17 +1,20 @@
+
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Can } from './Can';
 import { ALL_ROLES, Roles, WRITE_ROLES } from '../../utils/enums';
 
-// Mock do react-oidc-context: controlamos as roles do "access_token".
 const mockUseAuth = vi.fn();
+
 vi.mock('react-oidc-context', () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-/** Monta um access_token JWT falso (header.payload.sig) com as roles dadas. */
 function fakeToken(roles: string[]): string {
-  const payload = btoa(JSON.stringify({ realm_access: { roles } }));
+  const payload = btoa(
+    JSON.stringify({ realm_access: { roles } })
+  );
+
   return `header.${payload}.sig`;
 }
 
@@ -24,72 +27,124 @@ function setRoles(roles: string[] | null) {
 describe('<Can>', () => {
   beforeEach(() => mockUseAuth.mockReset());
 
-  it('renderiza os filhos quando o usuário tem a role (editor + escrita)', () => {
-    setRoles(['sys_sistema-editor']);
+  it('renderiza os filhos quando o professor tem permissão de escrita', () => {
+    setRoles([Roles.ADMIN]);
+
     render(
       <Can roles={WRITE_ROLES}>
         <button>Novo</button>
       </Can>,
     );
+
     expect(screen.queryByText('Novo')).not.toBeNull();
   });
 
-  it('esconde os filhos quando não tem a role (usuário comum + escrita)', () => {
-    setRoles(['sys_sistema-users']);
+  it('esconde os filhos quando o aluno não tem permissão de escrita', () => {
+    setRoles([Roles.USERS]);
+
     render(
       <Can roles={WRITE_ROLES}>
         <button>Novo</button>
       </Can>,
     );
+
     expect(screen.queryByText('Novo')).toBeNull();
   });
 
-  it('esconde delete para editor mas mostra para admin', () => {
-    setRoles(['sys_sistema-editor']);
+  it('esconde delete para aluno mas mostra para professor', () => {
+    setRoles([Roles.USERS]);
+
     const { rerender } = render(
       <Can roles={[Roles.ADMIN]}>
         <button>Excluir</button>
       </Can>,
     );
+
     expect(screen.queryByText('Excluir')).toBeNull();
 
-    setRoles(['sys_sistema-admin']);
+    setRoles([Roles.ADMIN]);
+
     rerender(
       <Can roles={[Roles.ADMIN]}>
         <button>Excluir</button>
       </Can>,
     );
+
     expect(screen.queryByText('Excluir')).not.toBeNull();
   });
 
   it('mode="disable" desabilita em vez de esconder', () => {
-    setRoles(['sys_sistema-users']);
+    setRoles([Roles.USERS]);
+
     render(
       <Can roles={WRITE_ROLES} mode="disable">
         <button>Novo</button>
       </Can>,
     );
-    expect(screen.getByText('Novo').hasAttribute('disabled')).toBe(true);
+
+    expect(
+      screen.getByText('Novo').hasAttribute('disabled')
+    ).toBe(true);
   });
 
   it('renderiza o fallback quando sem permissão', () => {
-    setRoles(['sys_sistema-users']);
+    setRoles([Roles.USERS]);
+
     render(
       <Can roles={[Roles.ADMIN]} fallback={<span>sem acesso</span>}>
         <button>Config</button>
       </Can>,
     );
+
     expect(screen.queryByText('sem acesso')).not.toBeNull();
     expect(screen.queryByText('Config')).toBeNull();
   });
 
   it('usuário sem role reconhecida não vê nada protegido', () => {
     setRoles(['offline_access']);
+
     render(
       <Can roles={ALL_ROLES}>
         <button>Ver</button>
       </Can>,
     );
+
     expect(screen.queryByText('Ver')).toBeNull();
+  });
+
+  it('não concede escrita ao antigo perfil editor', () => {
+    setRoles(['sys_sistema-editor']);
+
+    render(
+      <Can roles={WRITE_ROLES}>
+        <button>Novo</button>
+      </Can>,
+    );
+
+    expect(screen.queryByText('Novo')).toBeNull();
+  });
+
+  it('usuário não autenticado não vê conteúdo protegido', () => {
+    setRoles(null);
+
+    render(
+      <Can roles={ALL_ROLES}>
+        <button>Ver</button>
+      </Can>,
+    );
+
+    expect(screen.queryByText('Ver')).toBeNull();
+  });
+
+  it('permite que o aluno visualize conteúdo de leitura', () => {
+    setRoles([Roles.USERS]);
+
+    render(
+      <Can roles={ALL_ROLES}>
+        <button>Ver</button>
+      </Can>,
+    );
+
+    expect(screen.queryByText('Ver')).not.toBeNull();
   });
 });
