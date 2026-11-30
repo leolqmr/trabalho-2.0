@@ -2,6 +2,8 @@ import { registerAs } from '@nestjs/config';
 
 export default registerAs('keycloak', () => ({
   authServerUrl: process.env.KEYCLOAK_AUTH_SERVER_URL ?? '',
+  // Rede privada para JWKS e Admin API; issuer continua sendo a URL publica.
+  internalUrl: process.env.KEYCLOAK_INTERNAL_URL || process.env.KEYCLOAK_AUTH_SERVER_URL || '',
   realm: process.env.KEYCLOAK_REALM ?? '',
   // clientId esperado na claim `azp`/`aud` do token (opcional, para validação de audiência)
   clientId: process.env.KEYCLOAK_CLIENT_ID ?? '',
