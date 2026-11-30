@@ -17,7 +17,8 @@ async function bootstrap() {
     type: VersioningType.URI,
     defaultVersion: '1',
   });
-  app.enableCors();
+  const corsOrigin = configService.get<string>('CORS_ORIGIN');
+  app.enableCors(corsOrigin ? { origin: corsOrigin } : undefined);
 
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalInterceptors(new TransformInterceptor());

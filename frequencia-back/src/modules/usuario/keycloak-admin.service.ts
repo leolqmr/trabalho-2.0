@@ -31,7 +31,11 @@ export class KeycloakAdminService {
   constructor(private readonly config: ConfigService) {}
 
   private get base(): { url: string; realm: string } {
-    const url = (this.config.get<string>('keycloak.authServerUrl') ?? '').replace(/\/$/, '');
+    const url = (
+      this.config.get<string>('keycloak.internalUrl') ||
+      this.config.get<string>('keycloak.authServerUrl') ||
+      ''
+    ).replace(/\/$/, '');
     const realm = this.config.get<string>('keycloak.realm') ?? '';
     return { url, realm };
   }

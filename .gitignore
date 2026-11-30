@@ -1,0 +1,4 @@
+# Deploy: credenciais e backups locais
+/.env.deploy
+/deploy/backups/
+/deploy/local-root.crt

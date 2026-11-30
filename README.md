@@ -167,3 +167,7 @@ docker compose down
 ## Equipe
 
 Saulo, Tiago, Fernando, Leonardo e Daniel.
+
+## Sprint 4 — Deploy
+
+A configuração de produção é separada do ambiente local. Veja [Guia de deploy](docs/deploy.md), [roteiro de aceitação](docs/aceitacao-sprint4.md) e [roteiro do pitch](docs/pitch-sprint4.md). A URL pública deve ser registrada aqui depois da validação no servidor.

@@ -1,0 +1,63 @@
+name: P07 - Validacao
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frequencia-back
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frequencia-back/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run prisma:generate
+      - run: npm run build
+      - run: npm test
+      - run: npx vitest run --config vitest.sprint3.v1.config.ts --coverage
+      - run: npx vitest run --config vitest.sprint3.v2.config.ts --coverage
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frequencia-front
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frequencia-front/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+        env:
+          VITE_BASE_URL: /sistema/
+          VITE_API_URL: /sistema/api/v1
+          VITE_KEYCLOAK_JSON: '{"realm":"Local","auth-server-url":"/auth/","resource":"sistema-front","public-client":true}'
+      - run: npm test
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 deploy/init_env.py localhost
+      - run: docker compose --env-file .env.deploy -f docker-compose.prod.yml config --quiet
+      - run: docker compose --env-file .env.deploy -f docker-compose.prod.yml build
+      - name: Ensaio de infraestrutura com banco real
+        run: |
+          docker compose --env-file .env.deploy -f docker-compose.prod.yml up -d
+          bash deploy/smoke.sh https://localhost --local
+      - name: Diagnostico sem credenciais em caso de falha
+        if: failure()
+        run: docker compose --env-file .env.deploy -f docker-compose.prod.yml ps -a
+      - name: Encerrar ambiente efemero do runner
+        if: always()
+        run: docker compose --env-file .env.deploy -f docker-compose.prod.yml down -v
