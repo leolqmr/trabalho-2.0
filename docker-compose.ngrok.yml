@@ -1,0 +1,6 @@
+# Uso: docker compose --env-file .env.deploy -f docker-compose.prod.yml -f docker-compose.ngrok.yml up -d --build
+# Troca apenas o Caddyfile do proxy pela variante HTTP atras do ngrok.
+services:
+  proxy:
+    volumes:
+      - ./Caddyfile.ngrok:/etc/caddy/Caddyfile:ro

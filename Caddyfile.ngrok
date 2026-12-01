@@ -1,0 +1,37 @@
+# Variante do Caddyfile para publicar pelo ngrok a partir de um PC.
+# O ngrok cuida do HTTPS; o Caddy atende em HTTP e confia nos cabecalhos
+# X-Forwarded-* vindos da rede local (o agente ngrok), para que backend e
+# Keycloak saibam que o acesso original foi via https.
+{
+    servers {
+        trusted_proxies static private_ranges
+    }
+}
+
+http://{$PUBLIC_HOST} {
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        -Server
+    }
+    redir / /sistema/ 302
+    redir /sistema /sistema/ 308
+
+    handle /sistema/api/* {
+        reverse_proxy backend:3000
+    }
+    @oidc path /auth/realms/Local /auth/realms/Local/* /auth/resources/*
+    handle @oidc {
+        reverse_proxy keycloak:8080
+    }
+    # Admin REST e console nao expostos; o backend usa a rede privada.
+    handle /auth/* {
+        respond 404
+    }
+    handle /sistema/* {
+        reverse_proxy frontend:80
+    }
+    handle {
+        respond 404
+    }
+}
