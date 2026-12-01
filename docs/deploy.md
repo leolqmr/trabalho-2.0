@@ -72,6 +72,21 @@ docker compose --env-file .env.deploy -f docker-compose.prod.yml exec keycloak b
 
 Repita o roteiro de aceitação com dois navegadores e um celular fora da rede local. Crie somente dados fictícios. Adicione a URL real ao README após validar, compartilhe credenciais por canal privado, e registre SHA, horário do deploy e resultado dos testes.
 
+### 2b. Alternativa sem VM: PC + ngrok
+
+Para a demonstração, o mesmo stack pode rodar no Docker Desktop de um integrante e ser publicado pelo domínio fixo gratuito do ngrok (`xxxx.ngrok-free.app`). O ngrok termina o HTTPS; o `Caddyfile.ngrok` faz o Caddy atender em HTTP e confiar nos cabeçalhos `X-Forwarded-*` da rede local. O sistema só fica no ar enquanto o PC, o Docker e o ngrok estiverem rodando, e o plano gratuito mostra uma página de aviso na primeira visita de cada navegador.
+
+```powershell
+ngrok config add-authtoken SEU_TOKEN
+python deploy/init_env.py xxxx.ngrok-free.app
+docker compose --env-file .env.deploy -f docker-compose.prod.yml -f docker-compose.ngrok.yml up -d --build
+docker compose --env-file .env.deploy -f docker-compose.prod.yml -f docker-compose.ngrok.yml ps -a
+# em outro terminal, mantido aberto:
+ngrok http --url=https://xxxx.ngrok-free.app 80
+```
+
+Crie o professor com o mesmo `exec keycloak bash /opt/keycloak/bootstrap-professor.sh`, incluindo `-f docker-compose.ngrok.yml` no comando. Para parar, use `down` sem `-v`.
+
 ## 3. CI, atualizações e backups
 
 O workflow `P07 - Validacao` é disparado em PRs e pushes na main. Ele compila e testa front/back, valida Compose, constrói as imagens e tenta levantar um ambiente efêmero com smoke HTTP e PostgreSQL real. Não faz deploy remoto nem usa secrets de produção. O job de smoke não substitui login e validação ponta a ponta. A equipe deve configurar proteção de branch para exigir checks verdes, se as permissões permitirem. Se falhar, leia os logs e corrija antes do merge.
